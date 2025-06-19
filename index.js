@@ -101,6 +101,35 @@ async function run() {
       const result = await userCollections.insertOne(userData);
       res.send(result);
     });
+
+
+    // Join User data post request
+    app.post("/join-user", async (req, res) => {
+      const userData = req.body;
+      const result = await joinUserCollections.insertOne(userData);
+      res.send(result);
+    });
+
+    // Event data update request
+    app.put("/event-Data/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const options = { upsert: true };
+      const updatedData = req.body;
+      const updateDoc = {
+        $set: updatedData,
+      };
+      const result = await dataCollections.updateOne(query, updateDoc, options);
+      res.send(result);
+    });
+
+    // Delete request
+    app.delete("/event-Data/:id", verifyFirebaseToken, async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await dataCollections.deleteOne(query);
+      res.send(result);
+    });
   
    
   } finally {
