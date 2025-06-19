@@ -27,6 +27,7 @@ async function run() {
     // Connect the client to the server	(optional starting in v4.7)
 
     const dataCollections = client.db("ekttorDB").collection("ekttor");
+    const joinUserCollections = client.db("uddogDB").collection("joinUser");
    
 
     // Event data Get request
@@ -69,6 +70,21 @@ async function run() {
         res.send(result);
       }
     );
+
+
+      // Join User data Get request
+    app.get("/join-user", verifyFirebaseToken, async (req, res) => {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      const todayStr = `${mm}/${dd}/${yyyy}`;
+      const cursor = joinUserCollections
+        .find({ date: { $gte: todayStr } })
+        .sort({ date: -1 }); // Sort by date field ascending
+      const result = await cursor.toArray();
+      res.send(result);
+    });
   
    
   } finally {
