@@ -27,10 +27,23 @@ async function run() {
     // Connect the client to the server	(optional starting in v4.7)
 
     const dataCollections = client.db("ekttorDB").collection("ekttor");
+   
 
     // Event data Get request
     app.get("/event-Data", async (req, res) => {
       const cursor = dataCollections.find();
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
+     // Event data get request by upcoming date
+    app.get("/event-Data/upcoming", async (req, res) => {
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, "0");
+      const dd = String(today.getDate()).padStart(2, "0");
+      const todayStr = `${mm}/${dd}/${yyyy}`;
+      const cursor = dataCollections.find({ date: { $gte: todayStr } });
       const result = await cursor.toArray();
       res.send(result);
     });
