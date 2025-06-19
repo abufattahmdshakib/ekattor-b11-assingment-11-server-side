@@ -2,7 +2,11 @@ require("dotenv").config();
 const express = require("express");
 var cors = require("cors");
 const app = express();
-const port = process.env.PORT || 5000;
+const port = process.env.PORT || 3000;
+const admin = require("firebase-admin");
+const decoded = Buffer.from(process.env.FB_SERVICE_KEY_BASE64, "base64").toString(
+  "utf8"
+);
 const serviceAccount = JSON.parse(decoded);
 const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 
@@ -10,7 +14,8 @@ const { MongoClient, ServerApiVersion, ObjectId } = require("mongodb");
 app.use(cors());
 app.use(express.json());
 
-const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.mm63pmb.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+const uri = `mongodb+srv://${process.env.DB_USER}:${process.env.DB_PASS}@cluster0.xttfi9y.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0`;
+
 
 // Create a MongoClient with a MongoClientOptions object to set the Stable API version
 const client = new MongoClient(uri, {
@@ -21,15 +26,40 @@ const client = new MongoClient(uri, {
   },
 });
 
+admin.initializeApp({
+  credential: admin.credential.cert(serviceAccount),
+});
+
+const verifyFirebaseToken = async (req, res, next) => {
+  const authHeaders = req.headers?.authorization;
+
+  if (!authHeaders || !authHeaders.startsWith("Bearer ")) {
+    return res.status(401).send({ message: "Unauthorized Access" });
+  }
+  const token = authHeaders.split(" ")[1];
+  try {
+    const decode = await admin.auth().verifyIdToken(token);
+    req.decode = decode;
+    next();
+  } catch (error) {
+    return res.status(401).send({ message: "Unauthorized Access" });
+  }
+};
+
+const verifyTokenEmail = async (req, res, next) => {
+  if (req.params.email !== req.decode.email) {
+    return res.status(403).send({ message: "Forbidden Access" });
+  }
+  next();
+};
 
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
 
-    const dataCollections = client.db("ekttorDB").collection("ekttor");
-     const userCollections = client.db("uddogDB").collection("user");
-    const joinUserCollections = client.db("uddogDB").collection("joinUser");
-   
+   const dataCollections = client.db("ekttorDB").collection("ekttor");
+     const userCollections = client.db("ekttorDB").collection("user");
+    const joinUserCollections = client.db("ekttorDB").collection("joinUser");
 
     // Event data Get request
     app.get("/event-Data", async (req, res) => {
@@ -37,8 +67,7 @@ async function run() {
       const result = await cursor.toArray();
       res.send(result);
     });
-
-     // Event data get request by upcoming date
+    // // Event data get request by upcoming date
     app.get("/event-Data/upcoming", async (req, res) => {
       const today = new Date();
       const yyyy = today.getFullYear();
@@ -50,7 +79,7 @@ async function run() {
       res.send(result);
     });
 
-      // Event data get request by id
+    // // Event data get request by id
     app.get("/event-Data/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
@@ -58,8 +87,7 @@ async function run() {
       res.send(result);
     });
 
-
-     // Event data get request by email
+    // // Event data get request by email
     app.get(
       "/users/:email",
       verifyFirebaseToken,
@@ -72,8 +100,7 @@ async function run() {
       }
     );
 
-
-      // Join User data Get request
+    // // Join User data Get request
     app.get("/join-user", verifyFirebaseToken, async (req, res) => {
       const today = new Date();
       const yyyy = today.getFullYear();
@@ -87,7 +114,6 @@ async function run() {
       res.send(result);
     });
 
-
     // Event data post request
     app.post("/event-Data", async (req, res) => {
       const eventData = req.body;
@@ -95,22 +121,21 @@ async function run() {
       res.send(result);
     });
 
-    // User data post request
+    // // User data post request
     app.post("/users", async (req, res) => {
       const userData = req.body;
       const result = await userCollections.insertOne(userData);
       res.send(result);
     });
 
-
-    // Join User data post request
+    // // Join User data post request
     app.post("/join-user", async (req, res) => {
       const userData = req.body;
       const result = await joinUserCollections.insertOne(userData);
       res.send(result);
     });
 
-    // Event data update request
+    // // Event data update request
     app.put("/event-Data/:id", async (req, res) => {
       const id = req.params.id;
       const query = { _id: new ObjectId(id) };
@@ -130,8 +155,6 @@ async function run() {
       const result = await dataCollections.deleteOne(query);
       res.send(result);
     });
-  
-   
   } finally {
     // Ensures that the client will close when you finish/error
   
