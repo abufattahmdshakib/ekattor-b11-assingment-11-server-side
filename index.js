@@ -47,6 +47,28 @@ async function run() {
       const result = await cursor.toArray();
       res.send(result);
     });
+
+      // Event data get request by id
+    app.get("/event-Data/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await dataCollections.findOne(query);
+      res.send(result);
+    });
+
+
+     // Event data get request by email
+    app.get(
+      "/users/:email",
+      verifyFirebaseToken,
+      verifyTokenEmail,
+      async (req, res) => {
+        const email = req.params.email;
+        const query = { email: email };
+        const result = await dataCollections.find(query).toArray();
+        res.send(result);
+      }
+    );
   
    
   } finally {
