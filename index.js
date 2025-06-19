@@ -27,6 +27,7 @@ async function run() {
     // Connect the client to the server	(optional starting in v4.7)
 
     const dataCollections = client.db("ekttorDB").collection("ekttor");
+     const userCollections = client.db("uddogDB").collection("user");
     const joinUserCollections = client.db("uddogDB").collection("joinUser");
    
 
@@ -83,6 +84,21 @@ async function run() {
         .find({ date: { $gte: todayStr } })
         .sort({ date: -1 }); // Sort by date field ascending
       const result = await cursor.toArray();
+      res.send(result);
+    });
+
+
+    // Event data post request
+    app.post("/event-Data", async (req, res) => {
+      const eventData = req.body;
+      const result = await dataCollections.insertOne(eventData);
+      res.send(result);
+    });
+
+    // User data post request
+    app.post("/users", async (req, res) => {
+      const userData = req.body;
+      const result = await userCollections.insertOne(userData);
       res.send(result);
     });
   
