@@ -109,7 +109,7 @@ async function run() {
       const todayStr = `${mm}/${dd}/${yyyy}`;
       const cursor = joinUserCollections
         .find({ date: { $gte: todayStr } })
-        .sort({ date: -1 }); // Sort by date field ascending
+        .sort({ date: -1 }); 
       const result = await cursor.toArray();
       res.send(result);
     });
