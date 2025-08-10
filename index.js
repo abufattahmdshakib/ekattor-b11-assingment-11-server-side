@@ -66,10 +66,11 @@ async function run() {
     });
 
     // Upcoming Events (date >= today, within 2 months)
-   app.get("/event-Data/upcoming", async (req, res) => {
+   // Upcoming events route
+app.get("/event-Data/upcoming", async (req, res) => {
   console.log("Fetching upcoming events...");
   const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);  // আজকের দিন শুরু
 
   const twoMonthsLater = new Date(today);
   twoMonthsLater.setMonth(twoMonthsLater.getMonth() + 2);
@@ -78,11 +79,12 @@ async function run() {
     const cursor = dataCollections
       .find({
         date: {
-          $gte: today,
-          $lte: twoMonthsLater,
+          $gte: today,      // আজ থেকে বড় বা সমান
+          $lte: twoMonthsLater,  // দুই মাসের মধ্যে
         },
       })
-      .sort({ date: 1 });
+      .sort({ date: 1 });  // ascending date sort
+
     const result = await cursor.toArray();
     console.log("Upcoming events fetched:", result.length);
     res.send(result);
@@ -92,17 +94,25 @@ async function run() {
   }
 });
 
+// Past events route
+app.get("/event-Data/past", async (req, res) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);  // আজকের দিন শুরু
 
-    // Past Events (date < today)
-    app.get("/event-Data/past", async (req, res) => {
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const cursor = dataCollections
-        .find({ date: { $lt: today } })
-        .sort({ date: -1 });
-      const result = await cursor.toArray();
-      res.send(result);
-    });
+  try {
+    const cursor = dataCollections
+      .find({
+        date: { $lt: today }  // আজকের থেকে ছোট ডেটা
+      })
+      .sort({ date: -1 }); // descending ডেটা (সবচেয়ে নতুন পাস্ট ইভেন্ট আগে)
+
+    const result = await cursor.toArray();
+    res.send(result);
+  } catch (error) {
+    console.error("Error fetching past events:", error);
+    res.status(500).send({ message: "Error fetching past events" });
+  }
+});
 
     // Event by ID
     app.get("/event-Data/:id", async (req, res) => {
@@ -136,13 +146,20 @@ async function run() {
       res.send(result);
     });
 
-    // Add new event (date converted to Date object)
-    app.post("/event-Data", async (req, res) => {
-      const eventData = req.body;
-      eventData.date = new Date(eventData.date);
-      const result = await dataCollections.insertOne(eventData);
-      res.send(result);
-    });
+app.post("/event-Data", async (req, res) => {
+  const eventData = req.body;
+
+  // If date exists and is a string, convert it to Date object
+  if (eventData.date && typeof eventData.date === "string") {
+    eventData.date = new Date(eventData.date);
+  }
+  console.log(eventData, 'sfsdf');
+  
+
+  const result = await dataCollections.insertOne(eventData);
+  res.send(result);
+});
+
 
     // Add new user
     app.post("/users", async (req, res) => {
