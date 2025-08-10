@@ -153,7 +153,6 @@ app.post("/event-Data", async (req, res) => {
   if (eventData.date && typeof eventData.date === "string") {
     eventData.date = new Date(eventData.date);
   }
-  console.log(eventData, 'sfsdf');
   
 
   const result = await dataCollections.insertOne(eventData);
